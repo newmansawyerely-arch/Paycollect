@@ -18,15 +18,35 @@
       <p id="notice" role="status" aria-live="polite">Checking configuration…</p>
       <p class="privacy-note">Use fictional invoices only until security has been tested. No messages or fees are sent.</p>
     </section>
-    <section class="panel hidden" id="auth-panel">
-      <p class="eyebrow">BUSINESS ACCOUNT</p>
-      <h2>Sign in or create an account</h2>
-      <form id="auth-form" class="invoice-form">
-        <label>Email<input name="email" type="email" required autocomplete="email"></label>
-        <label>Password<input name="password" type="password" required minlength="8" autocomplete="current-password"></label>
-        <div class="form-actions wide"><button class="primary" type="submit" value="signin">Sign in</button><button class="secondary" type="submit" value="signup">Create account</button></div>
+    <section class="panel auth-panel hidden" id="auth-panel">
+      <p class="eyebrow">YOUR BUSINESS ACCOUNT</p>
+      <h1 id="auth-heading">Welcome back</h1>
+      <p id="auth-description" class="intro">Sign in to your PayCollect workspace.</p>
+      <form id="auth-form" class="auth-form">
+        <label>Email address<input name="email" type="email" required autocomplete="email" placeholder="you@yourbusiness.com"></label>
+        <label>Password<input name="password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"></label>
+        <button id="auth-submit" class="primary" type="submit">Sign in</button>
       </form>
+      <div class="auth-footer">
+        <span id="auth-switch-label">New to PayCollect?</span>
+        <button type="button" id="auth-switch" class="text-button">Create an account</button>
+      </div>
     </section>
+    <dialog class="confirmation-dialog" id="confirmation-dialog" aria-labelledby="confirmation-title" aria-describedby="confirmation-instructions">
+      <div class="confirmation-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="44" height="44" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="11" width="38" height="26" rx="5" stroke="currentColor" stroke-width="2.4"/><path d="m8 15 16 12 16-12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="38" cy="36" r="9" fill="#146c50" stroke="#fff" stroke-width="2"/><path d="m34.5 36 2.5 2.5 4.5-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <p class="eyebrow">ONE LAST STEP</p>
+      <h2 id="confirmation-title">Check your inbox</h2>
+      <p class="confirmation-copy">We've sent a confirmation link to <strong id="confirmation-email"></strong>.</p>
+      <ol id="confirmation-instructions">
+        <li>Open your email and find the message called <strong>Confirm your email address.</strong></li>
+        <li>Tap <strong>Confirm email address</strong> in that message.</li>
+        <li>You'll return to PayCollect to finish setting up your workspace. If prompted, sign in with your new password.</li>
+      </ol>
+      <p class="privacy-note">Can't find the email? Check spam or junk, and double-check your email address.</p>
+      <button type="button" id="confirmation-close" class="primary" autofocus>Back to sign in</button>
+    </dialog>
     <section class="panel hidden" id="account-bar">
       <div class="section-heading"><div><p class="eyebrow">BUSINESS ACCOUNT</p><h2 id="business-name"></h2></div><button type="button" class="secondary" id="sign-out">Sign out</button></div>
       <form class="invoice-form hidden" id="business-form">
