@@ -91,7 +91,7 @@ draftSelect.addEventListener("change",()=>{
   const i=invoices.find(item=>item.id===draftSelect.value && item.status==="unpaid");
   if(!account||!i){clearDraft();return;}
   const when=overdue(i)?"was due on":"is due on";
-  draftOutput.disabled=false;draftOutput.value="Subject: Invoice "+i.number+" reminder\n\nHello "+i.customer+",\n\nA friendly reminder from "+businesses[account].name+": invoice "+i.number+" for "+currency(i.amountCents)+" "+when+" "+friendlyDate(i.dueDate)+". If you have already made payment, thank you! Otherwise, please contact us if you need a copy of the invoice or have questions.\n\nThank you,\n"+businesses[account].name;
+  draftOutput.disabled=false;draftOutput.value="Subject: Invoice "+i.number+" reminder\n\nHello "+i.customer+",\n\nA friendly reminder from "+businesses[account].name+": invoice "+i.number+" for "+currency(i.amountCents)+" "+when+" "+friendlyDate(i.dueDate)+". If you have already made payment, thank you! Otherwise, "+(overdue(i)?"please arrange payment at your earliest convenience.":"please arrange payment by the due date.")+" If you need a copy of the invoice or have any questions, please contact us.\n\nThank you,\n"+businesses[account].name;
   copyButton.disabled=false;
 });
 draftOutput.addEventListener("input",()=>{copyButton.disabled=!draftOutput.value.trim()||!draftSelect.value;copyButton.textContent="Copy reminder";});

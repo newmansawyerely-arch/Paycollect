@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "PayCollect",
+  "short_name": "PayCollect",
+  "description": "Private invoice follow-up workspace",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#146c50",
+  "background_color": "#f5f8f6",
+  "icons": [
+    {
+      "src": "icons/paycollect-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/paycollect-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

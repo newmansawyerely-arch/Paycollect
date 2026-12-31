@@ -82,6 +82,8 @@ with sync_playwright() as p:
 
     page.locator("#priority-list .priority-item").first.get_by_role("button",name="Prepare reminder").click()
     expect(page.locator("#draft-output")).to_have_value(re.compile("January 1st, 2020"))
+    expect(page.locator("#draft-output")).to_have_value(re.compile("please arrange payment at your earliest convenience"))
+    expect(page.locator("#draft-output")).to_have_value(re.compile("If you need a copy of the invoice"))
     expect(page.locator("#draft-output")).not_to_have_value(re.compile("2020-01-01"))
     page.locator("#draft-output").fill("")
     expect(page.locator("#save-draft")).to_be_disabled()
@@ -141,6 +143,7 @@ with sync_playwright() as p:
     expect(page.locator("#draft-invoice option")).to_have_count(2)
     page.locator("#draft-invoice").select_option("future")
     expect(page.locator("#draft-output")).to_have_value(re.compile("February 28th, 2027"))
+    expect(page.locator("#draft-output")).to_have_value(re.compile("please arrange payment by the due date"))
     page.locator("#draft-output").fill("An unsaved custom reminder")
     page.locator("#draft-search").fill("not-a-match")
     expect(page.locator("#draft-search-results")).to_contain_text("0 of 3 unpaid invoices")
