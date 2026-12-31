@@ -2,7 +2,37 @@
 const $=id=>document.getElementById(id);
 const form=$("invoice-form"), rows=$("invoice-rows"), draftSelect=$("draft-invoice"), draftOutput=$("draft-output"), copyButton=$("copy-draft");
 const currency=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n/100);
-let client, user=null, business=null, invoices=[], generation=0, busy=false;
+let client, user=null, business=null, invoices=[], generation=0, busy=false, authMode="signin";
+let pendingEmail="";
+function setAuthMode(mode){
+  authMode=mode==="signup"?"signup":"signin";
+  const signup=authMode==="signup";
+  $("auth-heading").textContent=signup?"Create your account":"Welcome back";
+  $("auth-description").textContent=signup?"Start your private PayCollect workspace.":"Sign in to your PayCollect workspace.";
+  $("auth-submit").textContent=signup?"Create account":"Sign in";
+  $("auth-switch-label").textContent=signup?"Already have an account?":"New to PayCollect?";
+  $("auth-switch").textContent=signup?"Sign in":"Create an account";
+  const password=$("auth-form").elements.password;
+  password.value="";
+  password.autocomplete=signup?"new-password":"current-password";
+}
+function showConfirmation(email){
+  pendingEmail=email;
+  $("confirmation-email").textContent=email;
+  const dialog=$("confirmation-dialog");
+  if(!dialog.open)dialog.showModal();
+}
+function returnToSignIn(){
+  const dialog=$("confirmation-dialog");
+  if(dialog.open)dialog.close();
+  setAuthMode("signin");
+  $("auth-form").elements.email.value=pendingEmail;
+  $("auth-form").elements.password.focus();
+  notice("After confirming your email, sign in to your account.");
+}
+$("auth-switch").onclick=()=>{setAuthMode(authMode==="signin"?"signup":"signin");notice(authMode==="signup"?"Create your account to get started.":"Sign in to your development account.");};
+$("confirmation-close").onclick=returnToSignIn;
+$("confirmation-dialog").addEventListener("cancel",event=>{event.preventDefault();returnToSignIn();});
 const visible=(id,show)=>$(id).classList.toggle("hidden",!show);
 const notice=msg=>{$("notice").textContent=msg;};
 function localDate(){
@@ -50,6 +80,7 @@ async function openWorkspace(g,id){
 async function synchronize(session){
   const g=++generation;
   user=session?.user??null;clearWorkspace();
+  if(user&&$("confirmation-dialog").open)$("confirmation-dialog").close();
   visible("auth-panel",!user);visible("account-bar",!!user);
   if(!user){notice("Sign in to your development account.");return;}
   notice("Loading your workspace…");
@@ -74,10 +105,10 @@ function modify(invoiceId,values){
 $("auth-form").addEventListener("submit",async e=>{
   e.preventDefault();if(!client||busy)return;busy=true;
   const data=new FormData(e.target),email=String(data.get("email")).trim(),password=String(data.get("password"));
-  const signup=e.submitter?.value==="signup";
+  const signup=authMode==="signup";
   try{
     const result=checked(await (signup?client.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}}):client.auth.signInWithPassword({email,password})));
-    e.target.reset();if(signup&&!result.session)notice("Check your inbox for a confirmation link, then sign in.");
+    e.target.reset();if(signup&&!result.session){notice("Check your inbox to confirm your email.");showConfirmation(email);}
   }catch(e){notice("Sign-in or registration failed: "+e.message);}
   finally{busy=false;}
 });
@@ -85,7 +116,7 @@ $("sign-out").onclick=async()=>{
   if(!client)return;
   ++generation;user=null;clearWorkspace();visible("account-bar",false);visible("auth-panel",false);
   notice("Signing out…");
-  try{checked(await client.auth.signOut());visible("auth-panel",true);notice("Signed out.");}
+  try{checked(await client.auth.signOut());setAuthMode("signin");visible("auth-panel",true);notice("Signed out.");}
   catch(e){notice("Sign-out could not be confirmed. Refresh the page and try again.");}
 };
 $("reload-workspace").onclick=()=>{if(user&&!busy){const session={user};synchronize(session);}};
