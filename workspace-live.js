@@ -1,0 +1,133 @@
+"use strict";
+const $=id=>document.getElementById(id);
+const form=$("invoice-form"), rows=$("invoice-rows"), draftSelect=$("draft-invoice"), draftOutput=$("draft-output"), copyButton=$("copy-draft");
+const currency=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n/100);
+let client, user=null, business=null, invoices=[], generation=0, busy=false;
+const visible=(id,show)=>$(id).classList.toggle("hidden",!show);
+const notice=msg=>{$("notice").textContent=msg;};
+function localDate(){
+  const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+}
+function overdue(i){return i.status==="unpaid"&&i.due_date<localDate();}
+function checked(result){if(result.error)throw result.error;return result.data;}
+function resetDraft(){draftSelect.value="";draftOutput.textContent="Your reminder draft will appear here.";copyButton.disabled=true;copyButton.textContent="Copy reminder";}
+function resetForm(){form.reset();form.classList.add("hidden");}
+function clearWorkspace(){business=null;invoices=[];visible("workspace",false);visible("business-form",false);visible("reload-workspace",false);$("business-name").textContent="";resetForm();render();}
+function render(){
+  const outstanding=invoices.filter(i=>i.status==="unpaid");
+  $("total-count").textContent=invoices.length;
+  $("total-balance").textContent=currency(outstanding.reduce((sum,i)=>sum+Number(i.amount_cents),0));
+  $("overdue-count").textContent=outstanding.filter(overdue).length;
+  rows.replaceChildren();
+  if(!invoices.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="No invoices yet. Add one to get started.";tr.append(td);rows.append(tr);}
+  for(const i of invoices){
+    const tr=document.createElement("tr");
+    for(const v of [i.customer_name,i.invoice_number,i.due_date,currency(Number(i.amount_cents))]){const td=document.createElement("td");td.textContent=v;tr.append(td);}
+    const cell=document.createElement("td"),badge=document.createElement("span");
+    badge.className="status"+(overdue(i)?" overdue":"");badge.textContent=i.status==="paid"?"Paid":i.status==="void"?"Void":overdue(i)?"Overdue":"Outstanding";cell.append(badge);tr.append(cell);
+    const actions=document.createElement("td");
+    if(i.status!=="void"){
+      const toggle=document.createElement("button");toggle.className="small-action";toggle.type="button";toggle.textContent=i.status==="paid"?"Mark unpaid":"Mark paid";
+      toggle.onclick=()=>modify(i.id,{status:i.status==="paid"?"unpaid":"paid",paid_at:i.status==="paid"?null:new Date().toISOString()});actions.append(toggle);
+    }
+    const remove=document.createElement("button");remove.className="small-action";remove.type="button";remove.textContent="Delete";remove.onclick=()=>{if(confirm("Delete this fictional invoice and its drafts?"))modify(i.id,null);};actions.append(remove);tr.append(actions);rows.append(tr);
+  }
+  draftSelect.replaceChildren(new Option("Choose an invoice",""));outstanding.forEach(i=>draftSelect.add(new Option(i.customer_name+" — "+i.invoice_number,i.id)));resetDraft();
+}
+function current(g,id){return g===generation && user?.id===id;}
+async function loadInvoices(g,id,b){
+  const data=checked(await client.from("invoices").select("id,business_id,customer_name,invoice_number,amount_cents,due_date,status,paid_at").eq("business_id",b.id).order("created_at",{ascending:false}));
+  if(!current(g,id)||business?.id!==b.id)return;
+  invoices=data;render();visible("workspace",true);notice("Connected to the development database. Use fictional records only.");
+}
+async function openWorkspace(g,id){
+  const b=checked(await client.from("businesses").select("id,business_name,owner_id").eq("owner_id",id).maybeSingle());
+  if(!current(g,id))return;
+  business=b;visible("business-form",!b);visible("reload-workspace",true);
+  if(!b){$("business-name").textContent="Create your first workspace";notice("Signed in. Choose a fictional business name.");return;}
+  $("business-name").textContent=b.business_name;await loadInvoices(g,id,b);
+}
+async function synchronize(session){
+  const g=++generation;
+  user=session?.user??null;clearWorkspace();
+  visible("auth-panel",!user);visible("account-bar",!!user);
+  if(!user){notice("Sign in to your development account.");return;}
+  notice("Loading your workspace…");
+  try{await openWorkspace(g,user.id);}catch(e){if(g===generation){visible("reload-workspace",true);notice("Could not load workspace: "+e.message);}}
+}
+async function runMutation(action){
+  if(busy||!user)return;busy=true;
+  const g=generation,id=user.id,b=business;
+  try{await action(g,id,b);}
+  catch(e){if(current(g,id))notice("Unable to complete the change: "+e.message);}
+  finally{busy=false;}
+}
+function modify(invoiceId,values){
+  if(!business)return;
+  return runMutation(async(g,id,b)=>{
+    const table=client.from("invoices");
+    const query=values?table.update(values):table.delete();
+    const changed=checked(await query.eq("id",invoiceId).eq("business_id",b.id).select("id").single());
+    if(current(g,id)&&changed)await loadInvoices(g,id,b);
+  });
+}
+$("auth-form").addEventListener("submit",async e=>{
+  e.preventDefault();if(!client||busy)return;busy=true;
+  const data=new FormData(e.target),email=String(data.get("email")).trim(),password=String(data.get("password"));
+  const signup=e.submitter?.value==="signup";
+  try{
+    const result=checked(await (signup?client.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}}):client.auth.signInWithPassword({email,password})));
+    e.target.reset();if(signup&&!result.session)notice("Check your inbox for a confirmation link, then sign in.");
+  }catch(e){notice("Sign-in or registration failed: "+e.message);}
+  finally{busy=false;}
+});
+$("sign-out").onclick=async()=>{
+  if(!client)return;
+  ++generation;user=null;clearWorkspace();visible("account-bar",false);visible("auth-panel",false);
+  notice("Signing out…");
+  try{checked(await client.auth.signOut());visible("auth-panel",true);notice("Signed out.");}
+  catch(e){notice("Sign-out could not be confirmed. Refresh the page and try again.");}
+};
+$("reload-workspace").onclick=()=>{if(user&&!busy){const session={user};synchronize(session);}};
+$("business-form").addEventListener("submit",e=>{
+  e.preventDefault();const name=String(new FormData(e.target).get("name")).trim();if(!name||business)return;
+  runMutation(async(g,id)=>{checked(await client.from("businesses").insert({owner_id:id,business_name:name}));if(current(g,id)){e.target.reset();await openWorkspace(g,id);}});
+});
+$("show-form").onclick=()=>{if(business)form.classList.remove("hidden");};$("cancel-form").onclick=resetForm;
+form.addEventListener("submit",e=>{
+  e.preventDefault();if(!business)return;
+  const data=new FormData(form),customer=String(data.get("customer")).trim(),number=String(data.get("number")).trim(),due=String(data.get("dueDate")),amount=Number(data.get("amount")),cents=Math.round(amount*100);
+  if(!customer||!number||!due||!Number.isSafeInteger(cents)||cents<=0)return;
+  runMutation(async(g,id,b)=>{
+    checked(await client.from("invoices").insert({business_id:b.id,customer_name:customer,invoice_number:number,due_date:due,amount_cents:cents,status:"unpaid"}));
+    if(current(g,id)){resetForm();await loadInvoices(g,id,b);}
+  });
+});
+draftSelect.addEventListener("change",()=>{
+  const i=invoices.find(x=>x.id===draftSelect.value&&x.status==="unpaid");if(!business||!i){resetDraft();return;}
+  const when=overdue(i)?"was due on":"is due on";
+  draftOutput.textContent="Subject: Invoice "+i.invoice_number+" reminder\n\nHello "+i.customer_name+",\n\nA friendly reminder from "+business.business_name+": invoice "+i.invoice_number+" for "+currency(Number(i.amount_cents))+" "+when+" "+i.due_date+". If you have already made payment, thank you! Otherwise, please contact us if you need a copy of the invoice or have questions.\n\nThank you,\n"+business.business_name;
+  copyButton.disabled=false;
+});
+copyButton.onclick=async()=>{if(copyButton.disabled||!business)return;try{await navigator.clipboard.writeText(draftOutput.textContent);copyButton.textContent="Copied";}catch{copyButton.textContent="Select and copy the draft";}};
+async function initialize(){
+  const cfg=window.PAYCOLLECT_SUPABASE;
+  if(!cfg?.url||!cfg.publishableKey){notice("Development database not configured. Add its project URL and browser-safe publishable key to supabase-config.js.");return;}
+  if(!window.supabase?.createClient){notice("Unable to load the Supabase client. Check your network connection.");return;}
+  try{
+    const url=new URL(cfg.url);
+    if(url.protocol!=="https:"&&!(url.protocol==="http:"&&["localhost","127.0.0.1"].includes(url.hostname)))throw new Error("Use HTTPS or a local development endpoint.");
+    if(cfg.publishableKey.startsWith("sb_secret_"))throw new Error("A secret key must never be used in browser code.");
+    if(cfg.publishableKey.startsWith("eyJ")){
+      const token=JSON.parse(atob(cfg.publishableKey.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));
+      if(token.role!=="anon")throw new Error("Only an anon or publishable key belongs in browser code.");
+    }else if(!cfg.publishableKey.startsWith("sb_publishable_"))throw new Error("Expected a publishable key.");
+    client=window.supabase.createClient(cfg.url,cfg.publishableKey);
+    client.auth.onAuthStateChange((event,session)=>{
+      // Avoid awaiting database calls within the Supabase auth callback.
+      if(event==="TOKEN_REFRESHED"&&session?.user.id===user?.id)return;
+      setTimeout(()=>synchronize(session),0);
+    });
+  }catch(e){notice("Configuration error: "+e.message);}
+}
+initialize();
