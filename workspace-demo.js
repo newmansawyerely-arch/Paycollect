@@ -36,7 +36,7 @@ function persist(){
   catch {alert("Browser storage is unavailable. This change will last only until you switch accounts.");}
 }
 function clearDraft(){
-  draftSelect.value=""; draftOutput.textContent="Your reminder draft will appear here."; copyButton.disabled=true; copyButton.textContent="Copy reminder";
+  draftSelect.value=""; draftOutput.value="";draftOutput.disabled=true; copyButton.disabled=true; copyButton.textContent="Copy reminder";
 }
 function resetForm(){form.reset();form.classList.add("hidden");}
 function overdue(i){return i.status==="unpaid" && i.dueDate<localDate();}
@@ -90,11 +90,12 @@ draftSelect.addEventListener("change",()=>{
   const i=invoices.find(item=>item.id===draftSelect.value && item.status==="unpaid");
   if(!account||!i){clearDraft();return;}
   const when=overdue(i)?"was due on":"is due on";
-  draftOutput.textContent="Subject: Invoice "+i.number+" reminder\n\nHello "+i.customer+",\n\nA friendly reminder from "+businesses[account].name+": invoice "+i.number+" for "+currency(i.amountCents)+" "+when+" "+friendlyDate(i.dueDate)+". If you have already made payment, thank you! Otherwise, please contact us if you need a copy of the invoice or have questions.\n\nThank you,\n"+businesses[account].name;
+  draftOutput.disabled=false;draftOutput.value="Subject: Invoice "+i.number+" reminder\n\nHello "+i.customer+",\n\nA friendly reminder from "+businesses[account].name+": invoice "+i.number+" for "+currency(i.amountCents)+" "+when+" "+friendlyDate(i.dueDate)+". If you have already made payment, thank you! Otherwise, please contact us if you need a copy of the invoice or have questions.\n\nThank you,\n"+businesses[account].name;
   copyButton.disabled=false;
 });
+draftOutput.addEventListener("input",()=>{copyButton.disabled=!draftOutput.value.trim()||!draftSelect.value;copyButton.textContent="Copy reminder";});
 copyButton.addEventListener("click",async()=>{
   if(!account||copyButton.disabled)return;
-  try{await navigator.clipboard.writeText(draftOutput.textContent);copyButton.textContent="Copied";setTimeout(()=>copyButton.textContent="Copy reminder",1400);}
+  try{await navigator.clipboard.writeText(draftOutput.value);copyButton.textContent="Copied";setTimeout(()=>copyButton.textContent="Copy reminder",1400);}
   catch{copyButton.textContent="Select and copy the draft";}
 });
