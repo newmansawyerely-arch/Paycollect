@@ -63,6 +63,12 @@ with sync_playwright() as p:
     expect(page.get_by_role("dialog")).not_to_be_visible()
     expect(page.locator("#business-form")).to_be_visible()
     expect(page.locator(".workspace-welcome")).to_have_text("Welcome back")
+    expect(page.locator("#install-tip")).not_to_have_attribute("open","")
+    page.locator("#install-tip summary").click()
+    expect(page.locator("#install-tip .install-tip-body")).to_be_visible()
+    expect(page.locator("#install-tip")).to_contain_text("Add to Home Screen")
+    page.locator("#install-tip summary").click()
+    expect(page.locator("#install-tip .install-tip-body")).not_to_be_visible()
     expect(page.locator("#business-name")).to_have_text("Create your first workspace")
     assert not errors,errors
     browser.close()
