@@ -24,3 +24,5 @@
 .install-tip{margin:12px 0 4px;padding:10px 12px;border:1px solid #dce8df;border-radius:10px;background:#f7faf8;color:#285c48;font-size:14px}.install-tip summary{font-weight:650;cursor:pointer}.install-tip-body{line-height:1.6;color:#526159}.install-tip-body p{margin:9px 0}.install-tip-body ol{padding-left:22px;margin:8px 0}.install-tip-body li{margin:4px 0}
 
 .install-step-icon{display:inline-block;vertical-align:-.3em;width:20px;height:20px;margin:0 2px;color:#146c50}.install-step-icon circle{fill:currentColor}.install-tip-body li{margin:9px 0}
+
+.brand img.brand-mark{display:block;object-fit:cover;border:1px solid #d0e8d8;background:#e8f6ee}
