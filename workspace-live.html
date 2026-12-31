@@ -119,6 +119,8 @@
       <p class="eyebrow">OWNER-CONTROLLED FOLLOW-UP</p>
       <h2>Prepare a reminder</h2>
       <p>Select an invoice to create a draft. Edit the wording to suit your business, then copy or save it for your own records. PayCollect does not send texts or emails.</p>
+      <label class="draft-label">Search unpaid invoices<input id="draft-search" type="search" placeholder="Customer, invoice number or amount" autocomplete="off"></label>
+      <p id="draft-search-results" class="invoice-results" aria-live="polite"></p>
       <label class="draft-label">Invoice<select id="draft-invoice"><option value="">Choose an invoice</option></select></label>
       <label class="draft-editor-label" for="draft-output">Reminder text <span>Editable</span></label>
       <textarea id="draft-output" class="draft-output draft-editor" rows="10" maxlength="5000" placeholder="Choose an invoice to generate your editable reminder." disabled></textarea>
