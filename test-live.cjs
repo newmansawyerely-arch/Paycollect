@@ -1,9 +1,10 @@
 const assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:fs");
 class E{
- constructor(){this.children=[];this.value="";this.textContent="";this.disabled=false;this.handlers={};this.classes=new Set;this.classList={add:x=>this.classes.add(x),remove:x=>this.classes.delete(x),toggle:(x,force)=>force?this.classes.add(x):this.classes.delete(x)};}
- append(...x){this.children.push(...x)} replaceChildren(...x){this.children=x;this.value=""} add(x){this.children.push(x)} addEventListener(k,fn){this.handlers[k]=fn} reset(){this.formValues={}} set className(v){this._className=v}
+ constructor(){this.children=[];this.value="";this.textContent="";this.disabled=false;this.open=false;this.handlers={};this.classes=new Set;this.classList={add:x=>this.classes.add(x),remove:x=>this.classes.delete(x),toggle:(x,force)=>force?this.classes.add(x):this.classes.delete(x)};}
+ append(...x){this.children.push(...x)} replaceChildren(...x){this.children=x;this.value=""} add(x){this.children.push(x)} addEventListener(k,fn){this.handlers[k]=fn} reset(){this.formValues={}} focus(){} showModal(){this.open=true} close(){this.open=false} set className(v){this._className=v}
 }
 const html=fs.readFileSync("workspace-live.html","utf8"),elements=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],new E()]));
+elements["auth-form"].elements={email:new E(),password:new E()};
 const db={businesses:[{id:"b1",owner_id:"u1",business_name:"One"},{id:"b2",owner_id:"u2",business_name:"Two"}],invoices:[{id:"i1",business_id:"b1",customer_name:"One Customer",invoice_number:"1",amount_cents:10000,due_date:"2020-01-01",status:"unpaid"},{id:"i2",business_id:"b2",customer_name:"Two Customer",invoice_number:"2",amount_cents:20000,due_date:"2020-01-01",status:"unpaid"}]};
 let authCallback, active=null, nextId=3;
 function authEvent(id){active=id;authCallback(id?"SIGNED_IN":"SIGNED_OUT",id?{user:{id}}:null)}
