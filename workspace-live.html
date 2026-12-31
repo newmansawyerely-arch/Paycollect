@@ -110,9 +110,10 @@
     <section class="panel guide" id="prepare-reminder">
       <p class="eyebrow">OWNER-CONTROLLED FOLLOW-UP</p>
       <h2>Prepare a reminder</h2>
-      <p>Select an invoice to create a draft. Review it and decide what to do outside this prototype. PayCollect does not send texts or emails.</p>
+      <p>Select an invoice to create a draft. Edit the wording to suit your business, then copy or save it for your own records. PayCollect does not send texts or emails.</p>
       <label class="draft-label">Invoice<select id="draft-invoice"><option value="">Choose an invoice</option></select></label>
-      <div id="draft-output" class="draft-output" aria-live="polite">Your reminder draft will appear here.</div>
+      <label class="draft-editor-label" for="draft-output">Reminder text <span>Editable</span></label>
+      <textarea id="draft-output" class="draft-output draft-editor" rows="10" maxlength="5000" placeholder="Choose an invoice to generate your editable reminder." disabled></textarea>
       <div class="form-actions reminder-actions">
         <button id="save-draft" class="primary" type="button" disabled>Save prepared reminder</button>
         <button id="copy-draft" class="secondary" type="button" disabled>Copy reminder</button>
