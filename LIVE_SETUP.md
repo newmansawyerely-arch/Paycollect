@@ -4,14 +4,14 @@
 
 The real workspace implementation is in `workspace-live.html` and `workspace-live.js`. It uses Supabase Auth (email/password) and Postgres through the browser client, with an owner-scoped workspace. The fictional account demo remains intact at `workspace.html`.
 
-The live workspace deliberately stays disabled until its project URL and browser-safe key are configured. No customer messages, payment processing, automatic fees, or AI service calls are included. This is development code, not production-ready or legally cleared.
+The PayCollect development Supabase project is now provisioned. The live workspace stays disabled in this public source checkout until its project URL and browser-safe key are configured. A configured development copy of the config file was saved privately to the owner's ChatGPT Library; copy it into this checkout as `supabase-config.js` for local testing. Do not commit private server credentials. No customer messages, payment processing, automatic fees, or AI service calls are included. This is development code, not production-ready or legally cleared.
 
 ## Configure the development project
 
-1. Create a free development project named paycollect-dev in the Supabase dashboard.
-2. In SQL Editor, run `supabase/schema.sql`, then `supabase/development-access.sql`.
+1. **Completed:** free development project `paycollect-dev` was created under the PayCollect organization.
+2. **Completed:** the database schema and explicit access grants were applied and checked; all three tables have row-level security enabled.
 3. In the project Connect dialog, copy the project URL and publishable key (or legacy anon key) into `supabase-config.js`. Never use the service-role key, secret key, or database password here.
-4. Enable email/password Auth, retain confirmation requirements, and configure the development site's exact URL in the Auth URL Configuration redirect allowlist.
+4. **Completed for local testing:** email/password authentication works; `http://localhost:8000/workspace-live.html` is set as the development site URL and exact allowed redirect. Configure a secure hosted URL only when deploying a private test site.
 5. Serve the files via a local development server (e.g. `python -m http.server 8000`), then open `http://localhost:8000/workspace-live.html`. Set that exact page URL as an allowed redirect if testing email confirmations locally. Use HTTPS for remote testing.
 
 ## Validation before real customer information
@@ -26,3 +26,11 @@ The live workspace deliberately stays disabled until its project URL and browser
 - Do not import actual customer data until the real database controls have been tested and reviewed.
 
 Run `node test-live.cjs` to exercise the UI against a mocked Supabase client, and `node test-demo.cjs` for the simulated accounts. These do not replace real database or browser tests.
+
+## Verified live backend results (2026-12-31)
+
+- SQL transaction with two fictional users verified owner-scoped reads, denied cross-business updates, inserts and deletes, and denied anonymous access; test rows were rolled back.
+- Live Supabase REST/Auth smoke test verified real email/password sign-in, workspace creation, invoice insertion/read/update, removal and logout. Temporary user was deleted.
+- Anonymous invoice API request received HTTP 401 permission denied.
+- Mock frontend tests pass. An end-to-end browser UI and confirmation-email delivery have not yet been verified; the app is not deployed publicly.
+- No real customer data, outreach, billing or external AI requests are enabled.
