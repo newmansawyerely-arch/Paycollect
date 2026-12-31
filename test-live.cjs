@@ -27,10 +27,10 @@ const $=id=>elements[id],tick=()=>new Promise(r=>setTimeout(r,20)),text=n=>n.tex
  vm.createContext(ctx);vm.runInContext(fs.readFileSync("workspace-live.js","utf8"),ctx);await tick();
  assert.match($("notice").textContent,/Sign in/);
  authEvent("u1");await tick();assert.equal($("business-name").textContent,"One");assert.equal($("total-balance").textContent,"$100.00");
- $("draft-invoice").value="i1";$("draft-invoice").handlers.change();assert.match($("draft-output").textContent,/One Customer/);
+ $("draft-invoice").value="i1";$("draft-invoice").handlers.change();assert.match($("draft-output").value,/One Customer/);
  $("invoice-form").formValues={customer:"New Test Customer",number:"3",dueDate:"2020-01-01",amount:"12.34"};
  $("invoice-form").handlers.submit({preventDefault(){}});await tick();assert.equal($("total-balance").textContent,"$112.34");
- await $("sign-out").onclick();await tick();assert($("workspace").classes.has("hidden"));assert.doesNotMatch($("draft-output").textContent,/One Customer/);
+ await $("sign-out").onclick();await tick();assert($("workspace").classes.has("hidden"));assert.doesNotMatch($("draft-output").value,/One Customer/);
  authEvent("u2");await tick();assert.equal($("business-name").textContent,"Two");assert.equal($("total-balance").textContent,"$200.00");assert.doesNotMatch(text($("invoice-rows")),/New Test Customer|One Customer/);
  authEvent("u3");await tick();assert.equal($("business-name").textContent,"Create your first workspace");
  $("business-form").formValues={name:"Three"};$("business-form").handlers.submit({preventDefault(){},target:$("business-form")});await tick();assert.equal($("business-name").textContent,"Three");assert.equal($("total-balance").textContent,"$0.00");
