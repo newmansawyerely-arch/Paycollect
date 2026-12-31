@@ -74,6 +74,7 @@
       <article class="stat"><span>Invoices tracked</span><strong id="total-count">0</strong></article>
       <article class="stat"><span>Outstanding balance</span><strong id="total-balance">$0.00</strong></article>
       <article class="stat"><span>Overdue invoices</span><strong id="overdue-count">0</strong></article>
+      <article class="stat paid-stat"><span>Marked paid total</span><strong id="paid-total">$0.00</strong><small id="paid-count">0 paid invoices</small></article>
     </section>
 
     <section class="panel followup-panel" aria-labelledby="priority-heading">
@@ -104,7 +105,7 @@
           <tbody id="invoice-rows"><tr><td colspan="6" class="empty">No invoices yet. Add one to get started.</td></tr></tbody>
         </table>
       </div>
-      <p class="privacy-note">Development only: enter fictional invoices. Nothing is sent or charged.</p>
+      <p class="privacy-note">Paid total is the sum of invoices you manually marked paid, not independently verified payments or profit. Development only: enter fictional invoices.</p>
     </section>
 
     <section class="panel guide" id="prepare-reminder">
@@ -122,7 +123,10 @@
     </section>
     <section class="panel guide" aria-labelledby="history-heading">
       <div class="section-heading"><div><p class="eyebrow">FOLLOW-UP RECORDS</p><h2 id="history-heading">Saved reminder history</h2></div><span class="priority-count" id="history-count">0 saved</span></div>
-      <p>These are reminders you prepared and saved, not proof that a customer has received them.</p>
+      <p>Reminders are grouped by invoice so each job stays organized. Edit or delete a saved draft at any time. These are drafts, not proof of delivery.</p>
+      <label class="history-search-label" for="history-search">Search saved reminders</label>
+      <input id="history-search" class="history-search" type="search" placeholder="Customer, invoice or text" autocomplete="off">
+      <p id="history-status" class="history-status" aria-live="polite"></p>
       <div id="reminder-history" class="history-list"></div>
     </section>
   </div>
