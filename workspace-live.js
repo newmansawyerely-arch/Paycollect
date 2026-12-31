@@ -4,6 +4,7 @@ const form=$("invoice-form"), rows=$("invoice-rows"), draftSelect=$("draft-invoi
 const currency=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n/100);
 let client, user=null, business=null, invoices=[], drafts=[], draftsAvailable=true, generation=0, busy=false, authMode="signin";
 let pendingEmail="";
+const openHistoryGroups=new Set(),openHistoryDrafts=new Set();
 function setAuthMode(mode){
   authMode=mode==="signup"?"signup":"signin";
   const signup=authMode==="signup";
@@ -50,8 +51,8 @@ function daysOverdue(i){return Math.max(0,Math.round((Date.parse(localDate()+"T0
 function saveDate(ts){const date=new Date(ts);return Number.isNaN(date.getTime())?"Date unavailable":new Intl.DateTimeFormat("en-US",{month:"long",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}).format(date);}
 function el(tag,cls,txt){const node=document.createElement(tag);if(cls)node.className=cls;if(txt!==undefined)node.textContent=txt;return node;}
 function renderFollowUps(){
-  const list=$("priority-list"), history=$("reminder-history");
-  list.replaceChildren();history.replaceChildren();
+  const list=$("priority-list");
+  list.replaceChildren();
   const latest=new Map();for(const d of drafts){if(!latest.has(d.invoice_id))latest.set(d.invoice_id,d);}
   const ordered=invoices.filter(overdue).sort((a,b)=>a.due_date.localeCompare(b.due_date)||Number(b.amount_cents)-Number(a.amount_cents)||String(a.id).localeCompare(String(b.id)));
   $("priority-count").textContent=ordered.length+" overdue";
@@ -64,23 +65,89 @@ function renderFollowUps(){
     const action=el("button","secondary priority-action","Prepare reminder");action.type="button";action.onclick=()=>{draftSelect.value=i.id;prepareDraft();$("prepare-reminder").scrollIntoView({block:"start",behavior:"smooth"});};
     item.append(identity,balance,action);list.append(item);
   }
-  $("history-count").textContent=draftsAvailable?drafts.length+" saved":"Unavailable";
-  if(!draftsAvailable)history.append(el("p","empty-state","Saved reminder history could not load. Refresh workspace to try again."));
-  else if(!drafts.length)history.append(el("p","empty-state","No saved reminder drafts yet. Prepare a reminder and choose Save prepared reminder."));
-  else for(const d of drafts.slice(0,20)){
-    const i=invoices.find(row=>row.id===d.invoice_id), item=el("details","history-item");
-    item.append(el("summary","",i?i.customer_name+" · "+i.invoice_number:"Saved reminder"),el("p","","Prepared "+saveDate(d.created_at)+" · Draft only"),el("pre","",d.message));history.append(item);
-  }
+  renderHistory();
 }
+function groupMatches(i,d,query){
+  return !query||[i?.customer_name,i?.invoice_number,i?.due_date,i?friendlyDate(i.due_date):"",d.message,saveDate(d.created_at)].some(v=>String(v??"").toLocaleLowerCase().includes(query));
+}
+function renderHistory(){
+  const history=$("reminder-history");history.replaceChildren();
+  const query=$("history-search").value.trim().toLocaleLowerCase();
+  if(!draftsAvailable){$("history-count").textContent="Unavailable";history.append(el("p","empty-state","Saved reminder history could not load. Refresh workspace to try again."));return;}
+  const groups=new Map();
+  for(const d of drafts){if(!groups.has(d.invoice_id))groups.set(d.invoice_id,[]);groups.get(d.invoice_id).push(d);}
+  $("history-count").textContent=groups.size+" "+(groups.size===1?"invoice":"invoices")+" · "+drafts.length+" saved";
+  if(!drafts.length){history.append(el("p","empty-state","No saved reminder drafts yet. Prepare a reminder and choose Save prepared reminder."));return;}
+  let matching=0;
+  for(const [invoiceId,items] of groups){
+    const i=invoices.find(row=>row.id===invoiceId), filtered=items.filter(d=>groupMatches(i,d,query));if(!filtered.length)continue;
+    matching+=filtered.length;
+    const group=el("details","history-group");group.open=!!query||openHistoryGroups.has(invoiceId);
+    group.addEventListener("toggle",()=>{if(!$("history-search").value.trim()){if(group.open)openHistoryGroups.add(invoiceId);else openHistoryGroups.delete(invoiceId);}});
+    const title=i?i.customer_name+" · "+i.invoice_number:"Invoice history";
+    const summary=el("summary","history-group-title",title+" · "+items.length+" "+(items.length===1?"reminder":"reminders"));
+    if(query&&filtered.length!==items.length)summary.append(el("span","history-group-meta",filtered.length+" matching"));
+    const body=el("div","history-group-body");
+    for(const d of filtered)body.append(renderHistoryRecord(d,invoiceId));
+    group.append(summary,body);history.append(group);
+  }
+  if(!matching)history.append(el("p","empty-state","No reminders match your search."));
+}
+function renderHistoryRecord(d,invoiceId){
+  const record=el("details","history-record");record.open=openHistoryDrafts.has(d.id);
+  record.addEventListener("toggle",()=>{if(record.open)openHistoryDrafts.add(d.id);else openHistoryDrafts.delete(d.id);});
+  const title=el("summary","","Prepared "+saveDate(d.created_at)), meta=el("p","history-meta","Saved draft · Not sent");
+  const body=el("div"), message=el("pre","",d.message), actions=el("div","history-actions");
+  const edit=el("button","secondary","Edit reminder"),remove=el("button","secondary history-delete","Delete reminder");
+  edit.type=remove.type="button";
+  function showRead(){body.replaceChildren(message,actions);actions.replaceChildren(edit,remove);}
+  edit.onclick=()=>{
+    if(busy)return;
+    const input=el("textarea");input.value=d.message;input.maxLength=5000;input.rows=7;input.setAttribute("aria-label","Edit saved reminder");
+    const editingActions=el("div","history-actions"),save=el("button","primary","Save changes"),cancel=el("button","secondary","Cancel");
+    const status=el("p","history-editor-message","Changes update this same saved reminder.");
+    save.type=cancel.type="button";save.disabled=true;
+    input.addEventListener("input",()=>{save.disabled=!input.value.trim()||input.value.length>5000||input.value===d.message;});
+    cancel.onclick=showRead;
+    save.onclick=()=>{
+      if(save.disabled||busy||!business)return;
+      const value=input.value;save.disabled=true;cancel.disabled=true;input.disabled=true;status.textContent="Saving…";
+      changeHistory(d,invoiceId,{message:value},()=>{
+        status.textContent="Could not save. Try again.";save.disabled=false;cancel.disabled=false;input.disabled=false;
+      });
+    };
+    editingActions.append(save,cancel);body.replaceChildren(input,editingActions,status);input.focus();
+  };
+  remove.onclick=()=>{if(!busy&&business&&confirm("Delete this saved reminder? The invoice and other reminders will stay."))changeHistory(d,invoiceId,null,()=>{});};
+  showRead();record.append(title,meta,body);return record;
+}
+function changeHistory(d,invoiceId,values,onFailure){
+  if(!business||busy)return;
+  runMutation(async(g,id,b)=>{
+    try{
+      const table=client.from("reminder_drafts");
+      const query=values?table.update(values):table.delete();
+      const row=checked(await query.eq("id",d.id).eq("business_id",b.id).eq("invoice_id",invoiceId).select("id,invoice_id,message,created_at").single());
+      if(!current(g,id)||business?.id!==b.id)return;
+      if(values){drafts=drafts.map(x=>x.id===d.id?row:x);openHistoryGroups.add(invoiceId);openHistoryDrafts.add(d.id);}
+      else{drafts=drafts.filter(x=>x.id!==d.id);openHistoryDrafts.delete(d.id);}
+      renderFollowUps();$("history-status").textContent=values?"Saved changes to your existing reminder. Nothing was sent.":"Reminder deleted. Other reminders and invoices are unchanged.";
+    }catch(e){if(current(g,id)){$("history-status").textContent="Unable to update reminder: "+e.message;onFailure();}}
+  });
+}
+$("history-search").addEventListener("input",()=>{$("history-status").textContent="";renderHistory();});
 function checked(result){if(result.error)throw result.error;return result.data;}
 function resetDraft(){draftSelect.value="";draftOutput.value="";draftOutput.disabled=true;copyButton.disabled=true;copyButton.textContent="Copy reminder";saveButton.disabled=true;saveButton.textContent="Save prepared reminder";$("draft-status").textContent="Saved drafts stay in your workspace; no messages are sent.";}
 function resetForm(){form.reset();form.classList.add("hidden");}
-function clearWorkspace(){business=null;invoices=[];drafts=[];draftsAvailable=true;visible("workspace",false);visible("business-form",false);visible("reload-workspace",false);$("business-name").textContent="";resetForm();render();}
+function clearWorkspace(){business=null;invoices=[];drafts=[];draftsAvailable=true;openHistoryGroups.clear();openHistoryDrafts.clear();$("history-search").value="";$("history-status").textContent="";visible("workspace",false);visible("business-form",false);visible("reload-workspace",false);$("business-name").textContent="";resetForm();render();}
 function render(){
   const outstanding=invoices.filter(i=>i.status==="unpaid");
   $("total-count").textContent=invoices.length;
   $("total-balance").textContent=currency(outstanding.reduce((sum,i)=>sum+Number(i.amount_cents),0));
   $("overdue-count").textContent=outstanding.filter(overdue).length;
+  const paid=invoices.filter(i=>i.status==="paid");
+  $("paid-total").textContent=currency(paid.reduce((sum,i)=>sum+Number(i.amount_cents),0));
+  $("paid-count").textContent=paid.length+" paid "+(paid.length===1?"invoice":"invoices");
   rows.replaceChildren();
   if(!invoices.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="No invoices yet. Add one to get started.";tr.append(td);rows.append(tr);}
   for(const i of invoices){
