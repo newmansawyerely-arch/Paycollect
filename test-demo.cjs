@@ -9,12 +9,12 @@ const context={document:{getElementById:k=>elements[k],createElement:()=>new E,q
 vm.createContext(context);vm.runInContext(fs.readFileSync("workspace-demo.js","utf8"),context);
 const $=key=>elements[key], text=key=>$(key).textContent, content=node=>node.textContent+node.children.map(content).join(" ");
 accounts[0].click();assert.equal(text("business-name"),"John's Plumbing");assert.equal(text("total-balance"),"$1,710.00");
-$("draft-invoice").value="plumbing-0";$("draft-invoice").handlers.change();assert.match(text("draft-output"),/John's Plumbing/);
+$("draft-invoice").value="plumbing-0";$("draft-invoice").handlers.change();assert.match($("draft-output").value,/John's Plumbing/);
 $("invoice-form").formValues={customer:"Fictional Test Customer",number:"TEST-1",dueDate:"2020-01-01",amount:"12.34"};
 $("invoice-form").handlers.submit({preventDefault(){}});assert.equal(text("total-balance"),"$1,722.34");
-$("sign-out").click();assert.equal($("workspace").classList.contains("hidden"),true);assert.doesNotMatch(text("draft-output"),/Maple Office Park/);
+$("sign-out").click();assert.equal($("workspace").classList.contains("hidden"),true);assert.doesNotMatch($("draft-output").value,/Maple Office Park/);
 accounts[1].click();assert.equal(text("total-balance"),"$1,305.00");assert.doesNotMatch(content($("invoice-rows")),/Fictional Test Customer/);
-$("draft-invoice").value="cleaning-0";$("draft-invoice").handlers.change();assert.match(text("draft-output"),/River City Cleaning/);
+$("draft-invoice").value="cleaning-0";$("draft-invoice").handlers.change();assert.match($("draft-output").value,/River City Cleaning/);
 $("sign-out").click();accounts[0].click();assert.match(content($("invoice-rows")),/Fictional Test Customer/);
 const row=$("invoice-rows").children[0];row.children[5].children[0].click();assert.equal(text("total-balance"),"$1,710.00");
 $("invoice-rows").children[0].children[5].children[1].click();assert.doesNotMatch(content($("invoice-rows")),/Fictional Test Customer/);
