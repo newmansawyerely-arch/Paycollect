@@ -12,6 +12,13 @@ function localDate(offset=0) {
   const d=new Date(); d.setDate(d.getDate()+offset);
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 }
+function friendlyDate(iso){
+  const [year,month,day]=String(iso).slice(0,10).split("-").map(Number);
+  if(!year||!month||!day)return String(iso);
+  const suffix=day%100>=11&&day%100<=13?"th":({1:"st",2:"nd",3:"rd"}[day%10]||"th");
+  const name=new Intl.DateTimeFormat("en-US",{month:"long",timeZone:"UTC"}).format(new Date(Date.UTC(year,month-1,day)));
+  return name+" "+day+suffix+", "+year;
+}
 function sample(id){
   const b=businesses[id];
   return b.customers.map((customer,i)=>({id:id+"-"+i,customer,number:id.toUpperCase().slice(0,3)+"-10"+(i+1),amountCents:b.amounts[i]*100,dueDate:localDate([-10,7,-2][i]),status:i===2?"paid":"unpaid"}));
@@ -42,7 +49,7 @@ function render(){
   if(!invoices.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="No invoices yet. Add one to get started.";tr.append(td);rows.append(tr);}
   for(const i of invoices){
     const tr=document.createElement("tr");
-    for(const v of [i.customer,i.number,i.dueDate,currency(i.amountCents)]){const td=document.createElement("td");td.textContent=v;tr.append(td);}
+    for(const v of [i.customer,i.number,friendlyDate(i.dueDate),currency(i.amountCents)]){const td=document.createElement("td");td.textContent=v;tr.append(td);}
     const cell=document.createElement("td"), badge=document.createElement("span");
     badge.className="status"+(overdue(i)?" overdue":"");badge.textContent=i.status==="paid"?"Paid":overdue(i)?"Overdue":"Outstanding";cell.append(badge);tr.append(cell);
     const actions=document.createElement("td"),toggle=document.createElement("button"),remove=document.createElement("button");
@@ -83,7 +90,7 @@ draftSelect.addEventListener("change",()=>{
   const i=invoices.find(item=>item.id===draftSelect.value && item.status==="unpaid");
   if(!account||!i){clearDraft();return;}
   const when=overdue(i)?"was due on":"is due on";
-  draftOutput.textContent="Subject: Invoice "+i.number+" reminder\n\nHello "+i.customer+",\n\nA friendly reminder from "+businesses[account].name+": invoice "+i.number+" for "+currency(i.amountCents)+" "+when+" "+i.dueDate+". If you have already made payment, thank you! Otherwise, please contact us if you need a copy of the invoice or have questions.\n\nThank you,\n"+businesses[account].name;
+  draftOutput.textContent="Subject: Invoice "+i.number+" reminder\n\nHello "+i.customer+",\n\nA friendly reminder from "+businesses[account].name+": invoice "+i.number+" for "+currency(i.amountCents)+" "+when+" "+friendlyDate(i.dueDate)+". If you have already made payment, thank you! Otherwise, please contact us if you need a copy of the invoice or have questions.\n\nThank you,\n"+businesses[account].name;
   copyButton.disabled=false;
 });
 copyButton.addEventListener("click",async()=>{
