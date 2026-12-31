@@ -1,3 +1,4 @@
+import re
 import os
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
@@ -15,7 +16,7 @@ with sync_playwright() as p:
     expect(page.locator("#business-name")).to_have_text("John's Plumbing")
     expect(page.locator("#total-balance")).to_have_text("$1,710.00")
     page.locator("#draft-invoice").select_option(label="Maple Office Park — PLU-101")
-    expect(page.locator("#draft-output")).to_contain_text("John's Plumbing")
+    expect(page.locator("#draft-output")).to_have_value(re.compile("John's Plumbing"))
     page.get_by_role("button",name="Add invoice").click()
     page.locator("[name=customer]").fill("Fictional Test Customer")
     page.locator("[name=number]").fill("TEST-1")
@@ -25,12 +26,12 @@ with sync_playwright() as p:
     expect(page.locator("#total-balance")).to_have_text("$1,722.34")
     page.get_by_role("button",name="Switch business").click()
     expect(page.locator("#workspace")).to_be_hidden()
-    expect(page.locator("#draft-output")).not_to_contain_text("Maple Office Park")
+    expect(page.locator("#draft-output")).not_to_have_value(re.compile("Maple Office Park"))
     page.get_by_role("button",name="River City Cleaning").click()
     expect(page.locator("#total-balance")).to_have_text("$1,305.00")
     expect(page.locator("#invoice-rows")).not_to_contain_text("Fictional Test Customer")
     page.locator("#draft-invoice").select_option(label="Cedar Business Center — CLE-101")
-    expect(page.locator("#draft-output")).to_contain_text("River City Cleaning")
+    expect(page.locator("#draft-output")).to_have_value(re.compile("River City Cleaning"))
     page.get_by_role("button",name="Switch business").click()
     page.get_by_role("button",name="John's Plumbing").click()
     expect(page.locator("#invoice-rows")).to_contain_text("Fictional Test Customer")
