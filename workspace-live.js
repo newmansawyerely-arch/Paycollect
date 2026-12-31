@@ -118,7 +118,21 @@ function renderHistoryRecord(d,invoiceId){
     };
     editingActions.append(save,cancel);body.replaceChildren(input,editingActions,status);input.focus();
   };
-  remove.onclick=()=>{if(!busy&&business&&confirm("Delete this saved reminder? The invoice and other reminders will stay."))changeHistory(d,invoiceId,null,()=>{});};
+  remove.onclick=()=>{
+    if(busy||!business)return;
+    const panel=el("div","history-delete-panel"),prompt=el("p","","Delete this saved reminder? The invoice and other reminders will stay.");
+    const confirmActions=el("div","history-actions"),yes=el("button","secondary history-delete","Yes, delete reminder"),cancel=el("button","secondary","Cancel");
+    yes.type=cancel.type="button";
+    const status=el("p","history-editor-message","");
+    status.setAttribute("aria-live","polite");
+    cancel.onclick=showRead;
+    yes.onclick=()=>{
+      if(busy||!business)return;
+      yes.disabled=cancel.disabled=true;status.textContent="Deleting…";
+      changeHistory(d,invoiceId,null,()=>{yes.disabled=cancel.disabled=false;status.textContent="Could not delete. Try again.";});
+    };
+    confirmActions.append(yes,cancel);panel.append(prompt,confirmActions,status);body.replaceChildren(message,panel);cancel.focus();
+  };
   showRead();record.append(title,meta,body);return record;
 }
 function changeHistory(d,invoiceId,values,onFailure){
@@ -128,11 +142,12 @@ function changeHistory(d,invoiceId,values,onFailure){
       const table=client.from("reminder_drafts");
       const query=values?table.update(values):table.delete();
       const row=checked(await query.eq("id",d.id).eq("business_id",b.id).eq("invoice_id",invoiceId).select("id,invoice_id,message,created_at").single());
+      if(!row||row.id!==d.id)throw new Error("The saved reminder was not changed. Refresh and try again.");
       if(!current(g,id)||business?.id!==b.id)return;
       if(values){drafts=drafts.map(x=>x.id===d.id?row:x);openHistoryGroups.add(invoiceId);openHistoryDrafts.add(d.id);}
       else{drafts=drafts.filter(x=>x.id!==d.id);openHistoryDrafts.delete(d.id);}
       renderFollowUps();$("history-status").textContent=values?"Saved changes to your existing reminder. Nothing was sent.":"Reminder deleted. Other reminders and invoices are unchanged.";
-    }catch(e){if(current(g,id)){$("history-status").textContent="Unable to update reminder: "+e.message;onFailure();}}
+    }catch(e){if(current(g,id)){$("history-status").textContent=(values?"Unable to update reminder: ":"Unable to delete reminder: ")+e.message;onFailure();}}
   });
 }
 $("history-search").addEventListener("input",()=>{$("history-status").textContent="";renderHistory();});
