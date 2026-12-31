@@ -26,3 +26,5 @@
 .install-step-icon{display:inline-block;vertical-align:-.3em;width:20px;height:20px;margin:0 2px;color:#146c50}.install-step-icon circle{fill:currentColor}.install-tip-body li{margin:9px 0}
 
 .brand img.brand-mark{display:block;object-fit:cover;border:1px solid #d0e8d8;background:#e8f6ee}
+
+.brand img.brand-mark{border:0;background:#146c50}
