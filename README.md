@@ -25,3 +25,22 @@ Open `index.html` in a browser, or enable GitHub Pages for the repository and pu
 3. Add an accounting integration only after permissions and data handling are designed.
 4. Add owner-controlled communication approval and audit logs.
 5. Review legal and messaging compliance before enabling external communications.
+
+
+## Database foundation (not deployed yet)
+
+The `supabase/schema.sql` file creates the first database structure for:
+- One private business workspace per authenticated owner (initial pilot design).
+- Invoices stored in integer cents to avoid floating-point currency errors.
+- Owner-created reminder drafts, with no sending capability.
+- Row Level Security policies that restrict records to the authenticated business owner.
+
+### Set up a development database
+
+1. Create a Supabase project.
+2. Open its SQL Editor.
+3. Review and run `supabase/schema.sql`.
+4. Keep the project's service-role key private. Never put it in browser JavaScript or commit it to GitHub.
+5. Do not import real customer or invoice data until authentication, authorization, backups, and privacy handling have been tested.
+
+This schema is a starting point, not a completed production security review. It has not been run against a live Supabase project. The current website still uses browser local storage; it is not connected to this database.
