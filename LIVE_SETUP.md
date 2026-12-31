@@ -32,5 +32,9 @@ Run `node test-live.cjs` to exercise the UI against a mocked Supabase client, an
 - SQL transaction with two fictional users verified owner-scoped reads, denied cross-business updates, inserts and deletes, and denied anonymous access; test rows were rolled back.
 - Live Supabase REST/Auth smoke test verified real email/password sign-in, workspace creation, invoice insertion/read/update, removal and logout. Temporary user was deleted.
 - Anonymous invoice API request received HTTP 401 permission denied.
-- Mock frontend tests pass. An end-to-end browser UI and confirmation-email delivery have not yet been verified; the app is not deployed publicly.
+- Mock frontend tests pass. The mobile Chromium browser tests now also pass for both the sample demo and real workspace, using a test-only transport to the live Supabase API because the test browser environment cannot reach it directly. Verified sign-in, workspace creation, invoice save and reload, reminder draft, mark paid, deletion and sign-out. Temporary QA account removed. Direct browser network access from a deployed origin and confirmation-email delivery remain unverified; the app is not deployed publicly.
 - No real customer data, outreach, billing or external AI requests are enabled.
+
+## Browser QA
+
+The Supabase JavaScript SDK (2.121.0) is bundled in `vendor/supabase.js` with the upstream MIT license instead of relying on a runtime CDN. To repeat browser tests, install Python Playwright and its Chromium browser, then run `python browser-demo-test.py`. To test the real workspace, configure the private development config and create a disposable preconfirmed `@example.invalid` test account through the development project dashboard. Supply `PAYCOLLECT_QA_EMAIL` and `PAYCOLLECT_QA_PASSWORD` locally and run `python browser-live-test.py`. Optional `PAYCOLLECT_CHROMIUM` selects a local Chromium executable; optional `PAYCOLLECT_TEST_TRANSPORT=1` forwards requests only to the configured development API through the test process. This transport is test-only and not part of the web application. Remove the temporary user after testing.
