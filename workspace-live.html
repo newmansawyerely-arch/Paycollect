@@ -92,13 +92,20 @@
         <button class="primary" id="show-form" type="button">＋ Add invoice</button>
       </div>
       <form id="invoice-form" class="invoice-form hidden">
+        <h3 class="wide invoice-form-title" id="invoice-form-title">Add invoice</h3>
         <label>Customer or company<input name="customer" required maxlength="100" placeholder="Example: Acme Plumbing"></label>
         <label>Invoice number<input name="number" required maxlength="40" placeholder="INV-1001"></label>
         <label>Amount owed ($)<input name="amount" type="number" min="0.01" step="0.01" required placeholder="250.00"></label>
         <label>Due date<input name="dueDate" type="date" required></label>
         
-        <div class="form-actions wide"><button class="primary" type="submit">Save invoice</button><button class="secondary" id="cancel-form" type="button">Cancel</button></div>
+        <div class="form-actions wide"><button class="primary" id="invoice-save" type="submit">Save invoice</button><button class="secondary" id="cancel-form" type="button">Cancel</button></div>
       </form>
+      <div class="invoice-controls">
+        <label>Search invoices<input id="invoice-search" type="search" placeholder="Customer, invoice number or date" autocomplete="off"></label>
+        <label>Filter by status<select id="invoice-filter"><option value="all">All invoices</option><option value="unpaid">Unpaid</option><option value="overdue">Overdue</option><option value="paid">Paid</option></select></label>
+      </div>
+      <p id="invoice-results" class="invoice-results" aria-live="polite"></p>
+      <p id="invoice-status" class="history-status" aria-live="polite"></p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Customer</th><th>Invoice</th><th>Due date</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
