@@ -45,6 +45,7 @@ function render(){
   $("total-count").textContent=invoices.length;
   $("total-balance").textContent=currency(outstanding.reduce((s,i)=>s+i.amountCents,0));
   $("overdue-count").textContent=outstanding.filter(overdue).length;
+  const paid=invoices.filter(i=>i.status==="paid");$("paid-total").textContent=currency(paid.reduce((sum,i)=>sum+i.amountCents,0));$("paid-count").textContent=paid.length+" paid "+(paid.length===1?"invoice":"invoices");
   rows.replaceChildren();
   if(!invoices.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.textContent="No invoices yet. Add one to get started.";tr.append(td);rows.append(tr);}
   for(const i of invoices){
