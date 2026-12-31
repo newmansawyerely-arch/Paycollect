@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PayCollect helps small businesses organize overdue invoices and prepare customer payment reminders.">
+  <title>PayCollect — Invoice Follow-up</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="PayCollect home"><span class="brand-mark">P</span> PayCollect</a>
+    <span class="top-note">Invoice follow-up workspace</span>
+  </header>
+  <main class="shell">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">YOUR BUSINESS, MORE ORGANIZED</p>
+        <h1>Stay on top of<br><span>money owed.</span></h1>
+        <p class="intro">Keep invoice details in one place and prepare clear, professional follow-ups. You stay in control of every customer contact.</p>
+      </div>
+      <div class="hero-card">
+        <span class="hero-icon">↗</span>
+        <p class="hero-label">Your follow-up workspace</p>
+        <strong>Clear. Simple. Organized.</strong>
+        <small>No messages are sent automatically.</small>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Invoice summary">
+      <article class="stat"><span>Invoices tracked</span><strong id="total-count">0</strong></article>
+      <article class="stat"><span>Outstanding balance</span><strong id="total-balance">$0.00</strong></article>
+      <article class="stat"><span>Overdue invoices</span><strong id="overdue-count">0</strong></article>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div><p class="eyebrow">WORKSPACE</p><h2>Your invoices</h2></div>
+        <button class="primary" id="show-form" type="button">＋ Add invoice</button>
+      </div>
+      <form id="invoice-form" class="invoice-form hidden">
+        <label>Customer or company<input name="customer" required maxlength="100" placeholder="Example: Acme Plumbing"></label>
+        <label>Invoice number<input name="number" required maxlength="40" placeholder="INV-1001"></label>
+        <label>Amount owed ($)<input name="amount" type="number" min="0.01" step="0.01" required placeholder="250.00"></label>
+        <label>Due date<input name="dueDate" type="date" required></label>
+        <label class="wide">Customer email or phone (optional)<input name="contact" maxlength="150" placeholder="Only for your own reference"></label>
+        <div class="form-actions wide"><button class="primary" type="submit">Save invoice</button><button class="secondary" id="cancel-form" type="button">Cancel</button></div>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Customer</th><th>Invoice</th><th>Due date</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="invoice-rows"><tr><td colspan="6" class="empty">No invoices yet. Add one to get started.</td></tr></tbody>
+        </table>
+      </div>
+      <p class="privacy-note">Prototype only: invoice information is stored in this browser on this device. Do not enter sensitive customer or payment information.</p>
+    </section>
+
+    <section class="panel guide">
+      <p class="eyebrow">OWNER-CONTROLLED FOLLOW-UP</p>
+      <h2>Prepare a reminder</h2>
+      <p>Select an invoice to create a draft. Review it and decide what to do outside this prototype. PayCollect does not send texts or emails.</p>
+      <label class="draft-label">Invoice<select id="draft-invoice"><option value="">Choose an invoice</option></select></label>
+      <div id="draft-output" class="draft-output" aria-live="polite">Your reminder draft will appear here.</div>
+      <button id="copy-draft" class="secondary" type="button" disabled>Copy reminder</button>
+    </section>
+  </main>
+  <footer>PayCollect · Early prototype · Not a payment processor or collection agency</footer>
+  <script src="app.js"></script>
+</body>
+</html>
