@@ -3,7 +3,7 @@ from threading import Thread
 from functools import partial
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-import os
+import os, re
 ROOT=Path(__file__).resolve().parent.parent
 WEBROOT=ROOT/"dist" if (ROOT/"dist").exists() else ROOT
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=str(WEBROOT)))
@@ -35,6 +35,7 @@ with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.getenv("PAYCOLLECT_CHROMIUM"),args=["--no-sandbox"])
     page=browser.new_page(viewport={"width":390,"height":844})
     errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+    page.add_init_script("Object.defineProperty(navigator, 'clipboard', {value:{writeText:async text=>{window.testCopied=text;}}});")
     page.route("**/supabase-config.js",lambda r:r.fulfill(status=200,content_type="application/javascript",body='window.PAYCOLLECT_SUPABASE={url:"https://example.supabase.co",publishableKey:"sb_publishable_test"};'))
     page.route("**/vendor/supabase.js",lambda r:r.fulfill(status=200,content_type="application/javascript",body=SDK_MOCK))
     page.goto(f"http://127.0.0.1:{server.server_port}/"+("index.html" if WEBROOT.name=="dist" else "workspace-live.html"))
@@ -46,17 +47,27 @@ with sync_playwright() as p:
     expect(page.locator("#priority-list .priority-item").nth(1)).to_contain_text("Last saved draft")
     expect(page.locator("#reminder-history")).to_contain_text("Later invoice")
     page.locator("#priority-list .priority-item").first.get_by_role("button",name="Prepare reminder").click()
-    expect(page.locator("#draft-output")).to_contain_text("January 1st, 2020")
-    expect(page.locator("#draft-output")).not_to_contain_text("2020-01-01")
+    expect(page.locator("#draft-output")).to_have_value(re.compile("January 1st, 2020"))
+    expect(page.locator("#draft-output")).not_to_have_value(re.compile("2020-01-01"))
+    page.locator("#draft-output").fill("")
+    expect(page.locator("#save-draft")).to_be_disabled()
+    expect(page.locator("#copy-draft")).to_be_disabled()
+    page.locator("#draft-output").fill("Custom fictional reminder: please reply when convenient.")
+    page.locator("#copy-draft").click()
+    assert page.evaluate("window.testCopied") == "Custom fictional reminder: please reply when convenient."
     page.get_by_role("button",name="Save prepared reminder").click()
-    expect(page.locator("#draft-status")).to_contain_text("Reminder draft saved. Nothing was sent.")
+    expect(page.locator("#draft-status")).to_contain_text("Your edited reminder was saved. Nothing was sent.")
     expect(page.locator("#priority-list .priority-item").first).to_contain_text("Last saved draft")
     expect(page.locator("#history-count")).to_have_text("2 saved")
+    page.locator("#reminder-history details").first.locator("summary").click()
+    expect(page.locator("#reminder-history details").first).to_contain_text("Custom fictional reminder: please reply when convenient.")
     page.reload()
     expect(page.locator("#history-count")).to_have_text("2 saved")
+    page.locator("#reminder-history details").first.locator("summary").click()
+    expect(page.locator("#reminder-history details").first).to_contain_text("Custom fictional reminder: please reply when convenient.")
     expect(page.locator("#priority-list .priority-item").first).to_contain_text("Last saved draft")
     page.locator("#draft-invoice").select_option("future")
-    expect(page.locator("#draft-output")).to_contain_text("February 28th, 2027")
+    expect(page.locator("#draft-output")).to_have_value(re.compile("February 28th, 2027"))
     expect(page.locator("#invoice-rows")).to_contain_text("February 28th, 2027")
     page.locator("#invoice-rows tr").filter(has_text="Oldest invoice").get_by_role("button",name="Mark paid").click()
     expect(page.locator("#priority-list")).not_to_contain_text("Oldest invoice")
@@ -68,4 +79,4 @@ with sync_playwright() as p:
     expect(page.locator("#reminder-history")).not_to_contain_text("Oldest invoice")
     assert not errors,errors
     browser.close()
-print("PASS: priorities, aging, last draft, saved draft persistence, readable dates, paid removal, logout clearing")
+print("PASS: priorities, aging, last draft, edited text copy/save and persistence, readable dates, paid removal, logout clearing")
