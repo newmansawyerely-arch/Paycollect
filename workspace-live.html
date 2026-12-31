@@ -76,6 +76,15 @@
       <article class="stat"><span>Overdue invoices</span><strong id="overdue-count">0</strong></article>
     </section>
 
+    <section class="panel followup-panel" aria-labelledby="priority-heading">
+      <div class="section-heading">
+        <div><p class="eyebrow">TODAY'S ACTION LIST</p><h2 id="priority-heading">Needs attention</h2></div>
+        <span id="priority-count" class="priority-count">0 overdue</span>
+      </div>
+      <p class="panel-description">Oldest overdue invoices first, then highest balance. Prepare and save reminders for your own records.</p>
+      <div id="priority-list" class="priority-list"></div>
+      <p class="privacy-note">Preparing or saving a reminder does not send it to a customer.</p>
+    </section>
     <section class="panel">
       <div class="section-heading">
         <div><p class="eyebrow">WORKSPACE</p><h2>Your invoices</h2></div>
@@ -98,13 +107,22 @@
       <p class="privacy-note">Development only: enter fictional invoices. Nothing is sent or charged.</p>
     </section>
 
-    <section class="panel guide">
+    <section class="panel guide" id="prepare-reminder">
       <p class="eyebrow">OWNER-CONTROLLED FOLLOW-UP</p>
       <h2>Prepare a reminder</h2>
       <p>Select an invoice to create a draft. Review it and decide what to do outside this prototype. PayCollect does not send texts or emails.</p>
       <label class="draft-label">Invoice<select id="draft-invoice"><option value="">Choose an invoice</option></select></label>
       <div id="draft-output" class="draft-output" aria-live="polite">Your reminder draft will appear here.</div>
-      <button id="copy-draft" class="secondary" type="button" disabled>Copy reminder</button>
+      <div class="form-actions reminder-actions">
+        <button id="save-draft" class="primary" type="button" disabled>Save prepared reminder</button>
+        <button id="copy-draft" class="secondary" type="button" disabled>Copy reminder</button>
+      </div>
+      <p id="draft-status" class="privacy-note" aria-live="polite">Saved drafts stay in your workspace; no messages are sent.</p>
+    </section>
+    <section class="panel guide" aria-labelledby="history-heading">
+      <div class="section-heading"><div><p class="eyebrow">FOLLOW-UP RECORDS</p><h2 id="history-heading">Saved reminder history</h2></div><span class="priority-count" id="history-count">0 saved</span></div>
+      <p>These are reminders you prepared and saved, not proof that a customer has received them.</p>
+      <div id="reminder-history" class="history-list"></div>
     </section>
   </div>
   </main>
