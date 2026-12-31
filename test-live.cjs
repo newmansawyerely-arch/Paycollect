@@ -5,7 +5,7 @@ class E{
 }
 const html=fs.readFileSync("workspace-live.html","utf8"),elements=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],new E()]));
 elements["auth-form"].elements={email:new E(),password:new E()};
-const db={businesses:[{id:"b1",owner_id:"u1",business_name:"One"},{id:"b2",owner_id:"u2",business_name:"Two"}],invoices:[{id:"i1",business_id:"b1",customer_name:"One Customer",invoice_number:"1",amount_cents:10000,due_date:"2020-01-01",status:"unpaid"},{id:"i2",business_id:"b2",customer_name:"Two Customer",invoice_number:"2",amount_cents:20000,due_date:"2020-01-01",status:"unpaid"}]};
+const db={reminder_drafts:[],businesses:[{id:"b1",owner_id:"u1",business_name:"One"},{id:"b2",owner_id:"u2",business_name:"Two"}],invoices:[{id:"i1",business_id:"b1",customer_name:"One Customer",invoice_number:"1",amount_cents:10000,due_date:"2020-01-01",status:"unpaid"},{id:"i2",business_id:"b2",customer_name:"Two Customer",invoice_number:"2",amount_cents:20000,due_date:"2020-01-01",status:"unpaid"}]};
 let authCallback, active=null, nextId=3;
 function authEvent(id){active=id;authCallback(id?"SIGNED_IN":"SIGNED_OUT",id?{user:{id}}:null)}
 function query(table){
