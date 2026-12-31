@@ -26,11 +26,11 @@
     </section>
     <section class="panel auth-panel hidden" id="auth-panel">
       <p class="eyebrow">YOUR BUSINESS ACCOUNT</p>
-      <h1 id="auth-heading">Welcome back</h1>
+      <h1 id="auth-heading">Welcome</h1>
       <p id="auth-description" class="intro">Sign in to your PayCollect workspace.</p>
       <form id="auth-form" class="auth-form">
         <label>Email address<input name="email" type="email" required autocomplete="email" placeholder="you@yourbusiness.com"></label>
-        <label>Password<input name="password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"></label>
+        <div class="password-field"><label for="auth-password">Password</label><div class="password-input-wrap"><input id="auth-password" name="password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"><button id="toggle-password" type="button" class="password-toggle" aria-controls="auth-password" aria-pressed="false">Show</button></div></div>
         <button id="auth-submit" class="primary" type="submit">Sign in</button>
       </form>
       <div class="auth-footer">
@@ -54,7 +54,7 @@
       <button type="button" id="confirmation-close" class="primary" autofocus>Back to sign in</button>
     </dialog>
     <section class="panel hidden" id="account-bar">
-      <div class="section-heading"><div><p class="eyebrow">BUSINESS ACCOUNT</p><h2 id="business-name"></h2></div><button type="button" class="secondary" id="sign-out">Sign out</button></div>
+      <div class="section-heading"><div><p class="eyebrow">BUSINESS ACCOUNT</p><p class="workspace-welcome">Welcome back</p><h2 id="business-name"></h2></div><button type="button" class="secondary" id="sign-out">Sign out</button></div>
       <form class="invoice-form hidden" id="business-form">
         <label class="wide">Business name<input name="name" required maxlength="120" placeholder="Your fictional test business"></label>
         <div class="form-actions wide"><button type="submit" class="primary">Create workspace</button></div>

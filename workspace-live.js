@@ -5,16 +5,20 @@ const currency=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"
 let client, user=null, business=null, invoices=[], drafts=[], draftsAvailable=true, generation=0, busy=false, authMode="signin";
 let pendingEmail="", editingInvoiceId=null;
 const openHistoryGroups=new Set(),openHistoryDrafts=new Set();
+function setPasswordVisible(show){
+  const password=$("auth-password"),toggle=$("toggle-password");password.type=show?"text":"password";toggle.textContent=show?"Hide":"Show";toggle.setAttribute("aria-pressed",String(show));
+}
+$("toggle-password").onclick=()=>setPasswordVisible($("auth-password").type==="password");
 function setAuthMode(mode){
   authMode=mode==="signup"?"signup":"signin";
   const signup=authMode==="signup";
-  $("auth-heading").textContent=signup?"Create your account":"Welcome back";
+  $("auth-heading").textContent=signup?"Create your account":"Welcome";
   $("auth-description").textContent=signup?"Start your private PayCollect workspace.":"Sign in to your PayCollect workspace.";
   $("auth-submit").textContent=signup?"Create account":"Sign in";
   $("auth-switch-label").textContent=signup?"Already have an account?":"New to PayCollect?";
   $("auth-switch").textContent=signup?"Sign in":"Create an account";
   const password=$("auth-form").elements.password;
-  password.value="";
+  password.value="";setPasswordVisible(false);
   password.autocomplete=signup?"new-password":"current-password";
 }
 function showConfirmation(email){
@@ -231,7 +235,7 @@ async function openWorkspace(g,id){
 }
 async function synchronize(session){
   const g=++generation;
-  user=session?.user??null;clearWorkspace();
+  user=session?.user??null;clearWorkspace();setPasswordVisible(false);
   if(user&&$("confirmation-dialog").open)$("confirmation-dialog").close();
   visible("auth-panel",!user);visible("account-bar",!!user);
   if(!user){notice("Sign in to your development account.");return;}
@@ -260,7 +264,7 @@ $("auth-form").addEventListener("submit",async e=>{
   const signup=authMode==="signup";
   try{
     const result=checked(await (signup?client.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}}):client.auth.signInWithPassword({email,password})));
-    e.target.reset();if(signup&&!result.session){notice("Check your inbox to confirm your email.");showConfirmation(email);}
+    e.target.reset();setPasswordVisible(false);if(signup&&!result.session){notice("Check your inbox to confirm your email.");showConfirmation(email);}
   }catch(e){notice("Sign-in or registration failed: "+e.message);}
   finally{busy=false;}
 });
