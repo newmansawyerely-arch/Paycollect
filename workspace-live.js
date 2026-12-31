@@ -62,7 +62,7 @@ function renderFollowUps(){
     identity.append(el("h3","",""+i.customer_name),el("p","priority-meta","Invoice "+i.invoice_number+" · Due "+friendlyDate(i.due_date)),el("p","priority-meta",!draftsAvailable?"Reminder history unavailable":latest.has(i.id)?"Last saved draft: "+saveDate(latest.get(i.id).created_at):"No saved reminder"));
     const days=daysOverdue(i);
     balance.append(el("strong","priority-amount",currency(Number(i.amount_cents))),el("span","days-overdue",days+" "+(days===1?"day":"days")+" overdue"));
-    const action=el("button","secondary priority-action","Prepare reminder");action.type="button";action.onclick=()=>{draftSelect.value=i.id;prepareDraft();$("prepare-reminder").scrollIntoView({block:"start",behavior:"smooth"});};
+    const action=el("button","secondary priority-action","Prepare reminder");action.type="button";action.onclick=()=>{$("draft-search").value="";renderDraftOptions();draftSelect.value=i.id;prepareDraft();$("prepare-reminder").scrollIntoView({block:"start",behavior:"smooth"});};
     item.append(identity,balance,action);list.append(item);
   }
   renderHistory();
@@ -159,7 +159,7 @@ function openInvoiceForm(i){
   if(i){editingInvoiceId=i.id;form.elements.customer.value=i.customer_name;form.elements.number.value=i.invoice_number;form.elements.amount.value=(Number(i.amount_cents)/100).toFixed(2);form.elements.dueDate.value=i.due_date;$("invoice-form-title").textContent="Edit invoice "+i.invoice_number;$("invoice-save").textContent="Save changes";}
   $("invoice-status").textContent="";form.classList.remove("hidden");form.scrollIntoView({block:"center",behavior:"smooth"});form.elements.customer.focus();
 }
-function clearWorkspace(){business=null;invoices=[];drafts=[];draftsAvailable=true;openHistoryGroups.clear();openHistoryDrafts.clear();$("history-search").value="";$("history-status").textContent="";$("invoice-search").value="";$("invoice-filter").value="all";$("invoice-status").textContent="";visible("workspace",false);visible("business-form",false);visible("reload-workspace",false);$("business-name").textContent="";resetForm();render();}
+function clearWorkspace(){business=null;invoices=[];drafts=[];draftsAvailable=true;openHistoryGroups.clear();openHistoryDrafts.clear();$("history-search").value="";$("history-status").textContent="";$("invoice-search").value="";$("invoice-filter").value="all";$("draft-search").value="";$("invoice-status").textContent="";visible("workspace",false);visible("business-form",false);visible("reload-workspace",false);$("business-name").textContent="";resetForm();render();}
 function render(){
   const outstanding=invoices.filter(i=>i.status==="unpaid");
   $("total-count").textContent=invoices.length;
@@ -169,7 +169,19 @@ function render(){
   $("paid-total").textContent=currency(paid.reduce((sum,i)=>sum+Number(i.amount_cents),0));
   $("paid-count").textContent=paid.length+" paid "+(paid.length===1?"invoice":"invoices");
   renderInvoiceRows();
-  draftSelect.replaceChildren(new Option("Choose an invoice",""));outstanding.forEach(i=>draftSelect.add(new Option(i.customer_name+" — "+i.invoice_number,i.id)));resetDraft();renderFollowUps();
+  resetDraft();renderDraftOptions();renderFollowUps();
+}
+function renderDraftOptions(){
+  const selected=draftSelect.value,query=$("draft-search").value.trim().toLocaleLowerCase();
+  const unpaid=invoices.filter(i=>i.status==="unpaid");
+  const matches=unpaid.filter(i=>!query||[i.customer_name,i.invoice_number,i.due_date,friendlyDate(i.due_date),currency(Number(i.amount_cents)),(Number(i.amount_cents)/100).toFixed(2)].some(v=>String(v).toLocaleLowerCase().includes(query)));
+  draftSelect.replaceChildren(new Option(matches.length?"Choose an invoice":"No matching unpaid invoices",""));
+  for(const i of matches)draftSelect.add(new Option(i.customer_name+" — "+i.invoice_number,i.id));
+  const active=unpaid.find(i=>i.id===selected);
+  if(active&&!matches.some(i=>i.id===selected))draftSelect.add(new Option(active.customer_name+" — "+active.invoice_number+" (current selection)",active.id));
+  draftSelect.value=active?selected:"";
+  $("draft-search-results").textContent=matches.length+" of "+unpaid.length+" unpaid invoices"+(active&&!matches.some(i=>i.id===selected)?" · Current draft kept.":"");
+
 }
 function renderInvoiceRows(){
   const query=$("invoice-search").value.trim().toLocaleLowerCase(),filter=$("invoice-filter").value;
@@ -290,6 +302,7 @@ function prepareDraft(){
   draftOutput.disabled=false;draftOutput.value="Subject: Invoice "+i.invoice_number+" reminder\n\nHello "+i.customer_name+",\n\nA friendly reminder from "+business.business_name+": invoice "+i.invoice_number+" for "+currency(Number(i.amount_cents))+" "+when+" "+friendlyDate(i.due_date)+". If you have already made payment, thank you! Otherwise, please contact us if you need a copy of the invoice or have questions.\n\nThank you,\n"+business.business_name;
   copyButton.disabled=false;copyButton.textContent="Copy reminder";saveButton.disabled=false;saveButton.textContent="Save prepared reminder";$("draft-status").textContent="Edit the reminder above, then save or copy your version. No message is sent.";
 }
+$("draft-search").addEventListener("input",renderDraftOptions);
 draftSelect.addEventListener("change",prepareDraft);
 draftOutput.addEventListener("input",()=>{
   const valid=!!draftOutput.value.trim()&&draftOutput.value.length<=5000&&!!draftSelect.value&&!draftOutput.disabled;
