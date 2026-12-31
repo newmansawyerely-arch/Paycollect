@@ -1,3 +1,4 @@
+import re
 # Run only against a disposable, preconfirmed test account.
 # Provide PAYCOLLECT_QA_EMAIL and PAYCOLLECT_QA_PASSWORD in your local environment.
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -51,7 +52,7 @@ with sync_playwright() as p:
     page.get_by_role("button",name="Save invoice").click()
     expect(page.locator("#total-balance")).to_have_text("$54.32",timeout=20000)
     page.locator("#draft-invoice").select_option(label="Fictional Test Customer — BROWSER-1")
-    expect(page.locator("#draft-output")).to_contain_text("Fictional Browser QA")
+    expect(page.locator("#draft-output")).to_have_value(re.compile("Fictional Browser QA"))
     page.reload();expect(page.locator("#total-balance")).to_have_text("$54.32",timeout=20000)
     page.get_by_role("button",name="Mark paid").click()
     expect(page.locator("#total-balance")).to_have_text("$0.00",timeout=20000)
