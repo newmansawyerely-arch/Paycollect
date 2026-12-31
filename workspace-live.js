@@ -73,7 +73,7 @@ function renderFollowUps(){
   }
 }
 function checked(result){if(result.error)throw result.error;return result.data;}
-function resetDraft(){draftSelect.value="";draftOutput.textContent="Your reminder draft will appear here.";copyButton.disabled=true;copyButton.textContent="Copy reminder";saveButton.disabled=true;saveButton.textContent="Save prepared reminder";$("draft-status").textContent="Saved drafts stay in your workspace; no messages are sent.";}
+function resetDraft(){draftSelect.value="";draftOutput.value="";draftOutput.disabled=true;copyButton.disabled=true;copyButton.textContent="Copy reminder";saveButton.disabled=true;saveButton.textContent="Save prepared reminder";$("draft-status").textContent="Saved drafts stay in your workspace; no messages are sent.";}
 function resetForm(){form.reset();form.classList.add("hidden");}
 function clearWorkspace(){business=null;invoices=[];drafts=[];draftsAvailable=true;visible("workspace",false);visible("business-form",false);visible("reload-workspace",false);$("business-name").textContent="";resetForm();render();}
 function render(){
@@ -173,13 +173,19 @@ form.addEventListener("submit",e=>{
 function prepareDraft(){
   const i=invoices.find(x=>x.id===draftSelect.value&&x.status==="unpaid");if(!business||!i){resetDraft();return;}
   const when=overdue(i)?"was due on":"is due on";
-  draftOutput.textContent="Subject: Invoice "+i.invoice_number+" reminder\n\nHello "+i.customer_name+",\n\nA friendly reminder from "+business.business_name+": invoice "+i.invoice_number+" for "+currency(Number(i.amount_cents))+" "+when+" "+friendlyDate(i.due_date)+". If you have already made payment, thank you! Otherwise, please contact us if you need a copy of the invoice or have questions.\n\nThank you,\n"+business.business_name;
-  copyButton.disabled=false;copyButton.textContent="Copy reminder";saveButton.disabled=false;saveButton.textContent="Save prepared reminder";$("draft-status").textContent="Save this draft to record when you prepared it. No message is sent.";
+  draftOutput.disabled=false;draftOutput.value="Subject: Invoice "+i.invoice_number+" reminder\n\nHello "+i.customer_name+",\n\nA friendly reminder from "+business.business_name+": invoice "+i.invoice_number+" for "+currency(Number(i.amount_cents))+" "+when+" "+friendlyDate(i.due_date)+". If you have already made payment, thank you! Otherwise, please contact us if you need a copy of the invoice or have questions.\n\nThank you,\n"+business.business_name;
+  copyButton.disabled=false;copyButton.textContent="Copy reminder";saveButton.disabled=false;saveButton.textContent="Save prepared reminder";$("draft-status").textContent="Edit the reminder above, then save or copy your version. No message is sent.";
 }
 draftSelect.addEventListener("change",prepareDraft);
+draftOutput.addEventListener("input",()=>{
+  const valid=!!draftOutput.value.trim()&&draftOutput.value.length<=5000&&!!draftSelect.value&&!draftOutput.disabled;
+  copyButton.disabled=!valid;saveButton.disabled=!valid;copyButton.textContent="Copy reminder";saveButton.textContent="Save prepared reminder";
+  $("draft-status").textContent=valid?"Edited draft. Save or copy your wording. Nothing will be sent.":"Enter some reminder text to save or copy.";
+});
 saveButton.onclick=()=>{
   if(!business||saveButton.disabled||busy)return;
-  const invoiceId=draftSelect.value, message=draftOutput.textContent;
+  const invoiceId=draftSelect.value, message=draftOutput.value;
+  if(!message.trim()||message.length>5000)return;
   if(!invoices.some(i=>i.id===invoiceId&&i.status==="unpaid"))return;
   saveButton.disabled=true;saveButton.textContent="Saving…";
   runMutation(async(g,id,b)=>{
@@ -187,13 +193,13 @@ saveButton.onclick=()=>{
       const saved=checked(await client.from("reminder_drafts").insert({business_id:b.id,invoice_id:invoiceId,message}).select("id,invoice_id,message,created_at").single());
       if(!current(g,id))return;
       if(draftsAvailable)drafts=[saved,...drafts];renderFollowUps();
-      if(draftSelect.value===invoiceId&&draftOutput.textContent===message){saveButton.textContent="Saved";$("draft-status").textContent="Reminder draft saved. Nothing was sent.";}
+      if(draftSelect.value===invoiceId&&draftOutput.value===message){saveButton.disabled=true;saveButton.textContent="Saved";$("draft-status").textContent="Your edited reminder was saved. Nothing was sent.";}else if(draftSelect.value===invoiceId){saveButton.disabled=!draftOutput.value.trim();saveButton.textContent="Save prepared reminder";$("draft-status").textContent="Previous version saved. Save again to include your latest edits.";}
     }catch(e){
-      if(current(g,id)&&draftSelect.value===invoiceId){saveButton.disabled=false;saveButton.textContent="Save prepared reminder";$("draft-status").textContent="Could not save the draft: "+e.message;}
+      if(current(g,id)&&draftSelect.value===invoiceId){saveButton.disabled=!draftOutput.value.trim();saveButton.textContent="Save prepared reminder";$("draft-status").textContent="Could not save the draft: "+e.message;}
     }
   });
 };
-copyButton.onclick=async()=>{if(copyButton.disabled||!business)return;try{await navigator.clipboard.writeText(draftOutput.textContent);copyButton.textContent="Copied";}catch{copyButton.textContent="Select and copy the draft";}};
+copyButton.onclick=async()=>{if(copyButton.disabled||!business)return;try{await navigator.clipboard.writeText(draftOutput.value);copyButton.textContent="Copied";}catch{copyButton.textContent="Select and copy the draft";}};
 async function initialize(){
   const cfg=window.PAYCOLLECT_SUPABASE;
   if(!cfg?.url||!cfg.publishableKey){notice("Development database not configured. Add its project URL and browser-safe publishable key to supabase-config.js.");return;}
