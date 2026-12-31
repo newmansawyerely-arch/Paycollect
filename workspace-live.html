@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PayCollect helps small businesses organize overdue invoices and prepare customer payment reminders.">
+  <title>PayCollect — Business Workspace</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="PayCollect home"><span class="brand-mark">P</span> PayCollect</a>
+    <a class="top-note" href="index.html">Original prototype</a>
+  </header>
+  <main class="shell">
+    <section class="panel">
+      <p class="eyebrow">DEVELOPMENT WORKSPACE</p>
+      <p id="notice" role="status" aria-live="polite">Checking configuration…</p>
+      <p class="privacy-note">Use fictional invoices only until security has been tested. No messages or fees are sent.</p>
+    </section>
+    <section class="panel hidden" id="auth-panel">
+      <p class="eyebrow">BUSINESS ACCOUNT</p>
+      <h2>Sign in or create an account</h2>
+      <form id="auth-form" class="invoice-form">
+        <label>Email<input name="email" type="email" required autocomplete="email"></label>
+        <label>Password<input name="password" type="password" required minlength="8" autocomplete="current-password"></label>
+        <div class="form-actions wide"><button class="primary" type="submit" value="signin">Sign in</button><button class="secondary" type="submit" value="signup">Create account</button></div>
+      </form>
+    </section>
+    <section class="panel hidden" id="account-bar">
+      <div class="section-heading"><div><p class="eyebrow">BUSINESS ACCOUNT</p><h2 id="business-name"></h2></div><button type="button" class="secondary" id="sign-out">Sign out</button></div>
+      <form class="invoice-form hidden" id="business-form">
+        <label class="wide">Business name<input name="name" required maxlength="120" placeholder="Your fictional test business"></label>
+        <div class="form-actions wide"><button type="submit" class="primary">Create workspace</button></div>
+      </form>
+      <button type="button" class="small-action hidden" id="reload-workspace">Refresh workspace</button>
+    </section>
+    <div class="hidden" id="workspace">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">YOUR BUSINESS, MORE ORGANIZED</p>
+        <h1>Stay on top of<br><span>money owed.</span></h1>
+        <p class="intro">Keep invoice details in one place and prepare clear, professional follow-ups. You stay in control of every customer contact.</p>
+      </div>
+      <div class="hero-card">
+        <span class="hero-icon">↗</span>
+        <p class="hero-label">Your follow-up workspace</p>
+        <strong>Clear. Simple. Organized.</strong>
+        <small>No messages are sent automatically.</small>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Invoice summary">
+      <article class="stat"><span>Invoices tracked</span><strong id="total-count">0</strong></article>
+      <article class="stat"><span>Outstanding balance</span><strong id="total-balance">$0.00</strong></article>
+      <article class="stat"><span>Overdue invoices</span><strong id="overdue-count">0</strong></article>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div><p class="eyebrow">WORKSPACE</p><h2>Your invoices</h2></div>
+        <button class="primary" id="show-form" type="button">＋ Add invoice</button>
+      </div>
+      <form id="invoice-form" class="invoice-form hidden">
+        <label>Customer or company<input name="customer" required maxlength="100" placeholder="Example: Acme Plumbing"></label>
+        <label>Invoice number<input name="number" required maxlength="40" placeholder="INV-1001"></label>
+        <label>Amount owed ($)<input name="amount" type="number" min="0.01" step="0.01" required placeholder="250.00"></label>
+        <label>Due date<input name="dueDate" type="date" required></label>
+        
+        <div class="form-actions wide"><button class="primary" type="submit">Save invoice</button><button class="secondary" id="cancel-form" type="button">Cancel</button></div>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Customer</th><th>Invoice</th><th>Due date</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="invoice-rows"><tr><td colspan="6" class="empty">No invoices yet. Add one to get started.</td></tr></tbody>
+        </table>
+      </div>
+      <p class="privacy-note">Development only: enter fictional invoices. Nothing is sent or charged.</p>
+    </section>
+
+    <section class="panel guide">
+      <p class="eyebrow">OWNER-CONTROLLED FOLLOW-UP</p>
+      <h2>Prepare a reminder</h2>
+      <p>Select an invoice to create a draft. Review it and decide what to do outside this prototype. PayCollect does not send texts or emails.</p>
+      <label class="draft-label">Invoice<select id="draft-invoice"><option value="">Choose an invoice</option></select></label>
+      <div id="draft-output" class="draft-output" aria-live="polite">Your reminder draft will appear here.</div>
+      <button id="copy-draft" class="secondary" type="button" disabled>Copy reminder</button>
+    </section>
+  </div>
+  </main>
+  <footer>PayCollect · Early prototype · Development only · No outbound messages or fees</footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="workspace-live.js"></script>
+</body>
+</html>
